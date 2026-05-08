@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Segmentation Risk Simulator — Nexford University</title>
+
+<!-- Brand fonts: Plus Jakarta Sans + DM Mono. No italic. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+/* =========================================================
+   1. DESIGN TOKENS (Dark SOC + Nexford yellow accent)
+========================================================= */
+:root {
+  --nx-yellow:  #FFFF02;
+  --nx-black:   #0A0A0A;
+  --nx-white:   #FFFFFF;
+
+  --soc-bg:        #0A0E14;
+  --soc-surface:   #131820;
+  --soc-surface-2: #1B2230;
+  --soc-border:    #232C3D;
+  --soc-border-2:  #2D3850;
+  --soc-text:      #E6EDF3;
+  --soc-text-2:    #98A2B3;
+  --soc-text-3:    #5C6577;
+
+  --soc-good:      #36D399;
+  --soc-good-bg:   rgba(54, 211, 153, 0.10);
+  --soc-warn:      #FACC15;
+  --soc-warn-bg:   rgba(250, 204, 21, 0.10);
+  --soc-bad:       #F43F5E;
+  --soc-bad-bg:    rgba(244, 63, 94, 0.10);
+  --soc-cyan:      #38BDF8;
+  --soc-cyan-bg:   rgba(56, 189, 248, 0.10);
+  --soc-violet:    #A78BFA;
+  --soc-violet-bg: rgba(167, 139, 250, 0.10);
+
+  --nx-radius: 14px;
+  --nx-radius-sm: 8px;
+  --nx-shadow: 0 1px 0 rgba(0,0,0,0.4), 0 8px 24px rgba(0,0,0,0.30);
+
+  --nx-font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --nx-font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* =========================================================
+   2. BASE
+========================================================= */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--nx-font-sans);
+  color: var(--soc-text);
+  background: var(--soc-bg);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: "";
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+  background-size: 32px 32px;
+  pointer-events: none;
+  z-index: 0;
+}
+main, header, footer, .soc-bar, .nx-stepper-wrap { position: relative; z-index: 1; }
+
+.label {
+  font-family: var(--nx-font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--soc-text-3);
+}
+
+/* =========================================================
+   3. HEADER
+========================================================= */
+.nx-header {
+  background: var(--nx-yellow);
+  padding: 16px 28px;
+  border-bottom: 1px solid var(--nx-black);
+}
+.nx-header-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.nx-wordmark {
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--nx-black);
+  letter-spacing: -0.01em;
+}
+.nx-wordmark::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 22px;
+  background: var(--nx-black);
+  margin-right: 12px;
+  vertical-align: middle;
+}
+.nx-course-tag {
+  margin-left: auto;
+  font-family: var(--nx-font-mono);
+  font-size: 11px;
+  background: var(--nx-black);
+  color: var(--nx-yellow);
+  padding: 6px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+}
+
+/* =========================================================
+   4. SOC TOP BAR
+========================================================= */
+.soc-bar {
+  background: var(--soc-surface);
+  border-bottom: 1px solid var(--soc-border);
+  padding: 10px 28px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--nx-font-mono);
+  font-size: 12px;
+  color: var(--soc-text-2);
+  flex-wrap: wrap;
+}
+.soc-bar .pip {
+  display: inline-block;
+  width: 8px; height: 8px;
+  background: var(--soc-good);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--soc-good);
+  margin-right: 6px;
+}
+.soc-bar .div { color: var(--soc-text-3); margin: 0 6px; }
+.soc-bar .right { margin-left: auto; }
+
+/* =========================================================
+   5. STEPPER
+========================================================= */
+.nx-stepper-wrap {
+  background: var(--soc-bg);
+  border-bottom: 1px solid var(--soc-border);
+  padding: 14px 28px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.nx-stepper {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nx-stepper::-webkit-scrollbar { display: none; }
+.nx-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--soc-surface);
+  border: 1px solid var(--soc-border);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--soc-text-2);
+  white-space: nowrap;
+  transition: all .25s ease;
+  flex-shrink: 0;
+}
+.nx-step .num {
+  font-family: var(--nx-font-mono);
+  font-size: 10.5px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--soc-border);
+  color: var(--soc-text-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.nx-step.is-active {
+  background: var(--nx-yellow);
+  color: var(--nx-black);
+  border-color: var(--nx-yellow);
+}
+.nx-step.is-active .num { background: var(--nx-black); color: var(--nx-yellow); }
+.nx-step.is-done .num { background: var(--soc-good); color: var(--nx-black); }
+.nx-step-divider { width: 14px; height: 1px; background: var(--soc-border); flex-shrink: 0; }
+
+/* =========================================================
+   6. STAGE
+========================================================= */
+.nx-stage {
+  max-width: 1280px;
+  margin: 28px auto 80px;
+  padding: 0 28px;
+}
+.nx-card {
+  background: var(--soc-surface);
+  border: 1px solid var(--soc-border);
+  border-radius: var(--nx-radius);
+  box-shadow: var(--nx-shadow);
+  padding: 28px;
+}
+.nx-section-head { margin-bottom: 20px; }
+.nx-section-head h2 {
+  font-size: 26px;
+  font-weight: 700;
+  margin: 6px 0 6px;
+  letter-spacing: -0.01em;
+  color: var(--soc-text);
+}
+.nx-section-head p { margin: 0; color: var(--soc-text-2); max-width: 760px; }
+.nx-phase { display: none; animation: fadeUp .35s ease both; }
+.nx-phase.is-visible { display: block; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* =========================================================
+   7. INTRO
+========================================================= */
+.nx-intro-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 22px;
+  align-items: stretch;
+}
+.nx-intro-grid > div { min-width: 0; }
+.nx-intro h1 {
+  font-size: clamp(32px, 4.6vw, 48px);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  margin: 12px 0 14px;
+  color: var(--soc-text);
+}
+.nx-intro p.lede { font-size: 16px; color: var(--soc-text-2); margin: 0 0 22px; max-width: 640px; }
+.nx-role-card {
+  background: linear-gradient(180deg, var(--soc-surface-2) 0%, var(--soc-surface) 100%);
+  border: 1px solid var(--soc-border-2);
+  border-radius: var(--nx-radius);
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+.nx-role-card::after {
+  content: "";
+  position: absolute;
+  right: -60px; top: -60px;
+  width: 200px; height: 200px;
+  background: var(--nx-yellow);
+  border-radius: 50%;
+  opacity: 0.06;
+}
+.nx-role-card .label { color: var(--nx-yellow); }
+.nx-role-card .role-name {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 8px 0 6px;
+  color: var(--soc-text);
+}
+.nx-role-card .org-name {
+  font-family: var(--nx-font-mono);
+  font-size: 12.5px;
+  color: var(--soc-text-3);
+  margin-bottom: 18px;
+}
+.nx-role-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13.5px; color: var(--soc-text-2); }
+.nx-role-card ul li::before { content: "▸ "; color: var(--nx-yellow); margin-right: 4px; }
+
+.nx-objectives { display: grid; gap: 10px; margin: 24px 0 26px; }
+.nx-obj {
+  display: flex;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--soc-border);
+  border-radius: var(--nx-radius-sm);
+  background: var(--soc-bg);
+}
+.nx-obj .num {
+  font-family: var(--nx-font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--soc-text-3);
+  flex-shrink: 0;
+  width: 28px;
+}
+.nx-obj .text { font-size: 13.5px; color: var(--soc-text-2); }
+.nx-obj .text strong { font-weight: 700; display: block; margin-bottom: 2px; color: var(--soc-text); }
+
+/* =========================================================
+   8. BUTTONS
+========================================================= */
+.nx-btn {
+  font-family: var(--nx-font-sans);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--nx-yellow);
+  background: var(--nx-yellow);
+  color: var(--nx-black);
+  cursor: pointer;
+  transition: transform .15s ease, opacity .15s ease;
+}
+.nx-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.nx-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.nx-btn.secondary { background: transparent; color: var(--soc-text); border-color: var(--soc-border-2); }
+.nx-btn.ghost { background: var(--soc-surface-2); color: var(--soc-text); border-color: var(--soc-border-2); }
+.nx-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; align-items: center; }
+
+/* =========================================================
+   9. ARCHITECTURE MAP (Phase 1)
+   SVG diagram with HTML overlay info card
+========================================================= */
+.arch-wrapper {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 18px;
+  margin-top: 8px;
+}
+.arch-svg-host {
+  background: var(--soc-bg);
+  border: 1px solid var(--soc-border);
+  border-radius: var(--nx-radius-sm);
+  padding: 16px;
+  position: relative;
+  min-height: 460px;
+}
+.arch-svg-host svg { width: 100%; height: auto; display: block; }
+
+/* SVG node styling */
+.arch-node { cursor: pointer; transition: opacity .2s ease; }
+.arch-node:hover .node-shape { stroke: var(--nx-yellow); }
+.arch-node.is-active .node-shape { stroke: var(--nx-yellow); stroke-width: 2; }
+.node-shape { fill: var(--soc-surface); stroke: var(--soc-border-2); stroke-width: 1.5; }
+.node-icon { fill: none; stroke: var(--soc-text); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.node-label { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 600; fill: var(--soc-text); text-anchor: middle; }
+.node-meta  { font-family: 'DM Mono', monospace; font-size: 9px; fill: var(--soc-text-3); text-anchor: middle; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* Zone-specific colors */
+.arch-node[data-zone="cloud"]   .node-icon { stroke: var(--soc-cyan); }
+.arch-node[data-zone="onprem"]  .node-icon { stroke: var(--soc-warn); }
+.arch-node[data-zone="endpoint"].node-icon { stroke: var(--soc-text); }
+.arch-node[data-zone="vendor"]  .node-icon { stroke: var(--soc-violet); }
+.arch-node[data-zone="monitor"] .node-icon { stroke: var(--soc-good); }
+
+/* Connection lines */
+.arch-link { stroke: var(--soc-border-2); stroke-width: 1.5; fill: none; }
+.arch-link.risky { stroke: var(--soc-bad); stroke-dasharray: 4 4; animation: flowDash 1.4s linear infinite; }
+@keyframes flowDash { to { stroke-dashoffset: -16; } }
+
+/* Zone backgrounds (rendered behind nodes) */
+.arch-zone { fill-opacity: 0.04; }
+.arch-zone-label { font-family: 'DM Mono', monospace; font-size: 9.5px; fill: var(--soc-text-3); letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* Architecture detail panel */
+.arch-detail {
+  background: var(--soc-bg);
+  border: 1px solid var(--soc-border);
+  border-radius: var(--nx-radius-sm);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.arch-detail h4 { margin: 0; font-size: 16px; color: var(--soc-text); }
+.arch-detail .role { color: var(--soc-text-2); font-size: 13.5px; margin: 0; }
+.arch-detail ul { margin: 0; padding-left: 18px; color: var(--soc-text-2); font-size: 13px; }
+.arch-detail ul li { margin-bottom: 4px; }
+.arch-detail .placeholder { color: var(--soc-text-3); font-size: 13px; }
+
+/* Risk header (live readout above the map) */
+.risk-readout {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.risk-stat {
+  background: var(--soc-bg);
+  border: 1px solid var(--soc-border);
+  border-radius: var(--nx-radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.risk-stat .stat-label {
+  font-family: var(--nx-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--soc-text-3);
+  text-transform: uppercase;
+}
+.risk-stat .stat-value {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--soc-text);
+  letter-spacing: -0.01em;
+}
+.risk-stat .stat-bar {
+  height: 5px;
+  background: var(--soc-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.risk-stat .stat-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width .6s ease, background .3s ease;
+  width: 0%;
+}
+.risk-stat[data-tone="risk"]    .stat-value { color: var(--soc-bad); }
+.risk-stat[data-tone="risk"]    .stat-fill  { background: var(--soc-bad); }
+.risk-stat[data-tone="seg"]     .stat-value { color: var(--soc-good); }
+.risk-stat[data-tone="seg"]     .stat-fill  { background: var(--soc-good); }
+.risk-stat[data-tone="lateral"] .stat-fill  { background: var(--soc-warn); }
+.risk-stat .lateral-pill {
+  display: inline-block;
+  font-family: var(--nx-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--soc-bad-bg);
+  color: var(--soc-bad);
+}
+.risk-stat .lateral-pill.blocked { background: var(--soc-good-bg); color: var(--soc-good); }
+
+/* =========================================================
+   10. SCENARIO VIEWER (Phase 2)
+========================================================= */
+.scenario-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+.scenario-list {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.scenario-thumb {
+  border: 1px solid var(--soc-border);
+  background: var(--soc-bg);
+  border-radius: var(--nx-radius-sm);
+  padding: 14px;
+  cursor: pointer;
+  transition: all .2s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.scenario-thumb:hover { border-color: var(--nx-yellow); }
+.scenario-thumb.is-done { opacity: 0.75; }
+.scenario-thumb .meta {
+  font-family: var(--nx-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--soc-text-3);
+  display: flex;
+  justify-content: space-between;
+}
+.scenario-thumb .ttl { font-weight: 700; font-size: 14px; color: var(--soc-text); line-height: 1.3; }
+.scenario-thumb .pill {
+  font-family: var(--nx-font-mono);
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--soc-bad-bg);
+  color: var(--soc-bad);
+  align-self: flex-start;
+}
+.scenario-thumb.is-done .pill { background: var(--soc-good-bg); color: var(--soc-good); }
+
+/* Scenario detail */
+.scenario-detail { display: none; }
+.scenario-detail.is-open { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
+
+.scenario-mini-map {
+  background: var(--soc-bg);
+  border: 1px solid var(--soc-border);
+  border-radius: var(--nx-radius-sm);
+  padding: 16px;
+  position: relative;
+  min-height: 300px;
+}
+.scenario-mini-map svg { width: 100%; height: auto; display: block; }
+.mini-node-shape { fill: var(--soc-surface); stroke: var(--soc-border-2); stroke-width: 1.5; }
+.mini-node-shape.target { stroke: var(--soc-bad); stroke-width: 2; }
+.mini-node-shape.protected { stroke: var(--soc-good); stroke-width: 2; }
+.mini-icon { fill: none; stroke: var(--soc-text); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.mini-label { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 600; fill: var(--soc-text); text-anchor: middle; }
+.mini-link { stroke: var(--soc-border-2); stroke-width: 1.6; fill: none; }
+.mini-link.risky { stroke: var(--soc-bad); stroke-dasharray: 4 4; animation: flowDash 1.4s linear infinite; }
+.mini-link.allowed { stroke: var(--soc-good); stroke-width: 2; }
+.mini-link.blocked { stroke: var(--soc-text-3); stroke-dasharray: 2 4; opacity: 0.5; }
+.mini-zone-stroke { fill: none; stroke-width: 1.5; stroke-dasharray: 6 4; }
+.mini-zone-stroke.applied { stroke: var(--soc-good); }
+
+.scenario-question {
+  background: var(--soc-bg);
+  border: 1px solid var(--soc-border);
+  border-radius: var(--nx-radius-sm);
+  padding: 18px;
+}
+.scenario-question .q-meta {
+  font-family: var(--nx-font-mono);
+  font-size: 11px;
+  color: var(--soc-text-3);
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+.scenario-question .q-title { font-size: 18px; font-weight: 700; color: var(--soc-text); margin: 0 0 4px; }
+.scenario-question .q-desc { color: var(--soc-text-2); font-size: 14px; margin: 0 0 16px; }
+.scenario-question .q-prompt { font-weight: 600; font-size: 14.5px; color: var(--soc-text); margin: 6px 0 10px; }
+.scenario-question .options { display: flex; flex-direction: column; gap: 8px; }
+
+.opt-btn {
+  appearance: none;
+  text-align: left;
+  border: 1.5px solid var(--soc-border-2);
+  background: var(--soc-surface);
+  font-family: var(--nx-font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--soc-text);
+  padding: 11px 14px;
+  border-radius: var(--nx-radius-sm);
+  cursor: pointer;
+  transition: all .18s ease;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.opt-btn::before {
+  content: "";
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid var(--soc-border-2);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.opt-btn:hover:not(:disabled) { border-color: var(--nx-yellow); }
+.opt-btn.is-selected { border-color: var(--nx-yellow); background: rgba(255,255,2,0.06); }
+.opt-btn.is-selected::before { background: var(--nx-yellow); border-color: var(--nx-yellow); box-shadow: inset 0 0 0 3px var(--soc-bg); }
+.opt-btn.is-correct { border-color: var(--soc-good); background: var(--soc-good-bg); color: var(--soc-good); }
+.opt-btn.is-correct::before { background: var(--soc-good); border-color: var(--soc-good); }
+.opt-btn.is-wrong { border-color: var(--soc-bad); background: var(--soc-bad-bg); color: var(--soc-bad); }
+.opt-btn.is-wrong::before { background: var(--soc-bad); border-color: var(--soc-bad); }
+.opt-btn:disabled { cursor: not-allowed; }
+
+.scenario-feedback {
+  display: none;
+  margin-top: 14px;
+  font-size: 13px;
+  background: var(--soc-surface-2);
+  border-left: 3px solid var(--nx-yellow);
+  padding: 12px 14px;
+  border-radius: 4px;
+  color: var(--soc-text-2);
+}
+.scenario-question.is-graded .scenario-feedback { display: block; }
+.scenario-feedback strong { color: var(--soc-text); }
+
+.outcome-banner {
+  display: none;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-family: var(--nx-font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.outcome-banner.show { display: block; }
+.outcome-banner.good { background: var(--soc-good-bg); color: var(--soc-good); border: 1px solid rgba(54,211,153,0.3); }
+.outcome-banner.bad  { background: var(--soc-bad-bg);  color: var(--soc-bad);  border: 1px solid rgba(244,63,94,0.3); }
+
+/* =========================================================
+   11. FINAL DASHBOARD
+========================================================= */
+.nx-dash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-top: 4px;
+}
+.nx-metric-card {
+  background: var(--soc-bg);
+  border: 1px solid var(--soc-border);
+  border-radius: var(--nx-radius);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.nx-metric-card .label { margin-bottom: 0; }
+.nx-metric-card .value { font-size: 42px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; color: var(--soc-text); }
+.nx-metric-card .of { color: var(--soc-text-3); font-size: 13px; }
+.nx-metric-card .bar { height: 6px; background: var(--soc-border); border-radius: 999px; overflow: hidden; }
+.nx-metric-card .bar-fill { height: 100%; background: var(--nx-yellow); border-radius: 999px; width: 0%; transition: width .8s ease; }
+.nx-metric-card.accent { background: var(--nx-yellow); border-color: var(--nx-yellow); }
+.nx-metric-card.accent .label,
+.nx-metric-card.accent .value,
+.nx-metric-card.accent .of { color: var(--nx-black); }
+.nx-metric-card.accent .bar { background: rgba(0,0,0,0.18); }
+.nx-metric-card.accent .bar-fill { background: var(--nx-black); }
+
+.nx-improve-card {
+  margin-top: 22px;
+  background: var(--soc-bg);
+  border: 1px solid var(--soc-border);
+  border-radius: var(--nx-radius);
+  padding: 22px;
+}
+.nx-improve-card h3 { margin: 4px 0 12px; font-size: 17px; color: var(--soc-text); }
+.nx-improve-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.nx-improve-list li {
+  border-left: 3px solid var(--nx-yellow);
+  background: var(--soc-surface-2);
+  padding: 12px 14px;
+  border-radius: 4px;
+  font-size: 14px;
+  color: var(--soc-text-2);
+}
+.nx-improve-list li.ok { border-left-color: var(--soc-good); }
+
+.nx-takeaway {
+  margin-top: 22px;
+  padding: 22px;
+  border-radius: var(--nx-radius);
+  background: linear-gradient(180deg, var(--soc-surface-2) 0%, var(--soc-bg) 100%);
+  border: 1px solid var(--soc-border-2);
+}
+.nx-takeaway .label { color: var(--nx-yellow); }
+.nx-takeaway p { margin: 8px 0 0; font-size: 14.5px; color: var(--soc-text-2); }
+
+/* =========================================================
+   12. FOOTER
+========================================================= */
+.nx-footer { border-top: 1px solid var(--soc-border); padding: 22px 28px; background: var(--soc-bg); text-align: center; }
+.nx-footer p { margin: 0; font-family: var(--nx-font-mono); font-size: 11.5px; color: var(--soc-text-3); letter-spacing: 0.04em; }
+
+/* =========================================================
+   13. RESPONSIVE
+========================================================= */
+@media (max-width: 920px) {
+  .nx-intro-grid { grid-template-columns: 1fr; }
+  .arch-wrapper { grid-template-columns: 1fr; }
+  .scenario-detail.is-open { grid-template-columns: 1fr; }
+}
+@media (max-width: 540px) {
+  .nx-card { padding: 20px; }
+  .nx-stage { padding: 0 18px; margin-bottom: 56px; }
+  .nx-stepper-wrap { padding: 12px 18px; }
+  .nx-header { padding: 12px 18px; }
+  .soc-bar { padding: 10px 18px; }
+  .nx-course-tag { display: none; }
+  .nx-section-head h2 { font-size: 22px; }
+  .nx-step-divider { display: none; }
+  .nx-metric-card .value { font-size: 34px; }
+  .risk-readout { grid-template-columns: 1fr; }
+  .nx-stepper { gap: 6px; }
+  .nx-step { padding: 6px 10px; font-size: 12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="nx-header" role="banner">
+  <div class="nx-header-inner">
+    <div class="nx-wordmark">Nexford University</div>
+    <div class="nx-course-tag">AIA3250 · Module 3 · Segmentation Risk</div>
+  </div>
+</header>
+
+<!-- SOC BAR -->
+<div class="soc-bar" aria-hidden="true">
+  <span><span class="pip"></span>SOC LIVE</span>
+  <span class="div">|</span>
+  <span>OPERATOR: <span style="color:var(--soc-text);">Cybersecurity Analyst</span></span>
+  <span class="div">|</span>
+  <span>ENV: HYBRID ENTERPRISE</span>
+  <span class="right">SEGMENTATION REVIEW</span>
+</div>
+
+<!-- STEPPER -->
+<div class="nx-stepper-wrap">
+  <nav class="nx-stepper" id="stepper" aria-label="Phases"></nav>
+</div>
+
+<!-- STAGE -->
+<main class="nx-stage" id="stage">
+
+  <!-- ============ PHASE 0 — INTRO ============ -->
+  <section class="nx-phase nx-intro is-visible" id="phase-0">
+    <div class="nx-intro-grid">
+      <div class="nx-card">
+        <span class="label">Interactive Simulation</span>
+        <h1>Segmentation Risk Simulator</h1>
+        <p class="lede">
+          You are reviewing the security architecture of a hybrid enterprise — cloud apps,
+          on-premises systems, employees, remote workers, vendors, and payment infrastructure
+          all sitting on the same network. Your job is to find segmentation weaknesses, decide
+          how to isolate sensitive systems, and apply Zero Trust and least-privilege thinking.
+          Each correct decision visibly changes the architecture and lowers the organization's risk.
+        </p>
+
+        <span class="label" style="display:block; margin-top:6px;">What you will practice</span>
+        <div class="nx-objectives">
+          <div class="nx-obj"><div class="num">01</div><div class="text"><strong>Read the architecture</strong>Identify which systems are connected and where the weak boundaries are.</div></div>
+          <div class="nx-obj"><div class="num">02</div><div class="text"><strong>Apply segmentation</strong>Choose between physical, logical, and micro-segmentation for each scenario.</div></div>
+          <div class="nx-obj"><div class="num">03</div><div class="text"><strong>Use least privilege</strong>Decide who and what should be allowed to reach each system.</div></div>
+          <div class="nx-obj"><div class="num">04</div><div class="text"><strong>Apply Zero Trust</strong>Replace "trusted-once" assumptions with continuous verification.</div></div>
+        </div>
+
+        <div class="nx-actions">
+          <button class="nx-btn" id="startBtn">Begin review →</button>
+        </div>
+      </div>
+
+      <div class="nx-role-card">
+        <div>
+          <span class="label">Your Role</span>
+          <div class="role-name">Cybersecurity Analyst</div>
+          <div class="org-name">Northbridge Enterprise · Hybrid Architecture</div>
+        </div>
+        <ul>
+          <li>Cloud applications &amp; storage</li>
+          <li>Internal databases (PHI &amp; HR)</li>
+          <li>Payment processing systems</li>
+          <li>Employee devices &amp; remote workers</li>
+          <li>Third-party vendor integrations</li>
+        </ul>
+        <div style="margin-top: 18px;">
+          <span class="label">Reporting To</span>
+          <div style="font-weight: 700; margin-top: 4px; color: var(--soc-text);">Chief Information Security Officer</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PHASE 1 — ARCHITECTURE MAP ============ -->
+  <section class="nx-phase" id="phase-1">
+    <div class="nx-card">
+      <div class="nx-section-head">
+        <span class="label">Phase 01 · Enterprise Architecture</span>
+        <h2>Walk the environment</h2>
+        <p>This is the current hybrid architecture. Click any system to see its role and the segmentation concern. Animated red lines show active lateral-movement paths that exist today. Open all seven systems to continue.</p>
+      </div>
+
+      <!-- Live risk readout -->
+      <div class="risk-readout">
+        <div class="risk-stat" data-tone="risk">
+          <span class="stat-label">Organizational Risk</span>
+          <span class="stat-value" id="liveRisk">90</span>
+          <div class="stat-bar"><div class="stat-fill" id="liveRiskBar" style="width: 90%;"></div></div>
+        </div>
+        <div class="risk-stat" data-tone="seg">
+          <span class="stat-label">Segments Isolated</span>
+          <span class="stat-value" id="liveSeg">0 / 5</span>
+          <div class="stat-bar"><div class="stat-fill" id="liveSegBar" style="width: 0%;"></div></div>
+        </div>
+        <div class="risk-stat" data-tone="lateral">
+          <span class="stat-label">Lateral Movement</span>
+          <span class="lateral-pill" id="liveLateral">Possible across 5 paths</span>
+        </div>
+      </div>
+
+      <div class="arch-wrapper">
+        <!-- SVG architecture -->
+        <div class="arch-svg-host">
+          <svg viewBox="0 0 600 460" preserveAspectRatio="xMidYMid meet" id="archSvg">
+            <!-- Zone backgrounds -->
+            <rect x="20"  y="20"  width="560" height="100" rx="10" class="arch-zone" fill="var(--soc-cyan)" />
+            <text x="32" y="40" class="arch-zone-label">Cloud Tier</text>
+            <rect x="20"  y="140" width="560" height="160" rx="10" class="arch-zone" fill="var(--soc-warn)" />
+            <text x="32" y="160" class="arch-zone-label">On-Premises Tier</text>
+            <rect x="20"  y="320" width="560" height="120" rx="10" class="arch-zone" fill="var(--soc-text)" />
+            <text x="32" y="340" class="arch-zone-label">Endpoint &amp; Vendor Tier</text>
+
+            <!-- Connection lines (drawn first so they sit behind nodes) -->
+            <!-- Cloud apps to internal DB (risky: flat) -->
+            <path class="arch-link risky" id="link-cloud-db" d="M 150 90 C 150 140 200 180 280 200" />
+            <!-- Cloud storage to payments -->
+            <path class="arch-link" d="M 450 90 C 450 140 460 180 470 200" />
+            <!-- Internal DB to payment systems -->
+            <path class="arch-link" d="M 320 220 L 440 220" />
+            <!-- Employee laptops to internal DB (risky: lateral movement) -->
+            <path class="arch-link risky" id="link-laptop-db" d="M 180 360 C 180 320 240 270 280 240" />
+            <!-- Remote workers to monitoring then to all (risky: trusted on VPN) -->
+            <path class="arch-link risky" id="link-remote-internal" d="M 100 380 C 200 360 300 320 380 240" />
+            <!-- Vendor to multiple internal systems (risky: over-permissioned) -->
+            <path class="arch-link risky" id="link-vendor-many" d="M 480 360 C 460 320 400 280 320 240" />
+            <path class="arch-link" d="M 480 360 C 480 320 480 280 470 240" />
+            <!-- Monitoring sees most (informational lines) -->
+            <path class="arch-link" d="M 300 280 L 300 220" stroke-dasharray="2 4" />
+
+            <!-- Cloud Apps -->
+            <g class="arch-node" data-id="cloud-apps" data-zone="cloud" transform="translate(110, 50)">
+              <rect class="node-shape" width="80" height="50" rx="8" />
+              <g class="node-icon" transform="translate(40, 18) scale(0.8) translate(-12, -12)">
+                <path d="M17.5 19a4.5 4.5 0 0 0 0-9 7 7 0 0 0-13.5 2A4.5 4.5 0 0 0 6.5 19h11Z" />
+              </g>
+              <text class="node-label" x="40" y="42">Cloud Apps</text>
+            </g>
+
+            <!-- Cloud Storage -->
+            <g class="arch-node" data-id="cloud-storage" data-zone="cloud" transform="translate(410, 50)">
+              <rect class="node-shape" width="80" height="50" rx="8" />
+              <g class="node-icon" transform="translate(40, 18) scale(0.8) translate(-12, -12)">
+                <path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7" />
+                <path d="M3 7l9-4 9 4-9 4-9-4Z" />
+              </g>
+              <text class="node-label" x="40" y="42">Cloud Storage</text>
+            </g>
+
+            <!-- Internal Database -->
+            <g class="arch-node" data-id="internal-db" data-zone="onprem" transform="translate(260, 200)">
+              <rect class="node-shape" width="80" height="50" rx="8" />
+              <g class="node-icon" transform="translate(40, 18) scale(0.8) translate(-12, -12)">
+                <ellipse cx="12" cy="6" rx="8" ry="3" />
+                <path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
+              </g>
+              <text class="node-label" x="40" y="42">Internal DB</text>
+            </g>
+
+            <!-- Payment Systems -->
+            <g class="arch-node" data-id="payment" data-zone="onprem" transform="translate(440, 200)">
+              <rect class="node-shape" width="80" height="50" rx="8" />
+              <g class="node-icon" transform="translate(40, 18) scale(0.8) translate(-12, -12)">
+                <rect x="3" y="6" width="18" height="13" rx="2" />
+                <path d="M3 11h18M7 16h2" />
+              </g>
+              <text class="node-label" x="40" y="42">Payments</text>
+            </g>
+
+            <!-- Security Monitoring (center) -->
+            <g class="arch-node" data-id="monitoring" data-zone="monitor" transform="translate(260, 270)">
+              <rect class="node-shape" width="80" height="44" rx="8" />
+              <g class="node-icon" transform="translate(40, 16) scale(0.7) translate(-12, -12)">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m21 21-4.3-4.3" />
+              </g>
+              <text class="node-label" x="40" y="38">Monitoring</text>
+            </g>
+
+            <!-- Employee Laptops -->
+            <g class="arch-node" data-id="laptops" data-zone="endpoint" transform="translate(140, 360)">
+              <rect class="node-shape" width="80" height="50" rx="8" />
+              <g class="node-icon" transform="translate(40, 18) scale(0.8) translate(-12, -12)">
+                <rect x="3" y="4" width="18" height="12" rx="2" />
+                <path d="M2 20h20" />
+              </g>
+              <text class="node-label" x="40" y="42">Employees</text>
+            </g>
+
+            <!-- Remote Workers -->
+            <g class="arch-node" data-id="remote" data-zone="endpoint" transform="translate(60, 360)">
+              <rect class="node-shape" width="80" height="50" rx="8" />
+              <g class="node-icon" transform="translate(40, 18) scale(0.8) translate(-12, -12)">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" />
+              </g>
+              <text class="node-label" x="40" y="42">Remote</text>
+            </g>
+
+            <!-- Vendor Access -->
+            <g class="arch-node" data-id="vendor" data-zone="vendor" transform="translate(440, 360)">
+              <rect class="node-shape" width="80" height="50" rx="8" />
+              <g class="node-icon" transform="translate(40, 18) scale(0.8) translate(-12, -12)">
+                <circle cx="9" cy="8" r="3" />
+                <circle cx="17" cy="8" r="3" />
+                <path d="M3 21a6 6 0 0 1 12 0M11 21a6 6 0 0 1 10 0" />
+              </g>
+              <text class="node-label" x="40" y="42">Vendor</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Detail panel -->
+        <div class="arch-detail" id="archDetail">
+          <span class="label">Click a system</span>
+          <p class="placeholder">Select any node on the architecture to see its role, what data it holds, and the current segmentation concern.</p>
+        </div>
+      </div>
+
+      <div class="nx-actions">
+        <button class="nx-btn" id="toScenariosBtn" disabled>Continue to risk scenarios →</button>
+        <span class="label" id="archProgress">0 of 7 systems reviewed</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PHASE 2 — SCENARIOS ============ -->
+  <section class="nx-phase" id="phase-2">
+
+    <!-- LIST VIEW -->
+    <div class="nx-card" id="scenarioListView">
+      <div class="nx-section-head">
+        <span class="label">Phase 02 · Risk Scenarios</span>
+        <h2>Five segmentation weaknesses</h2>
+        <p>Open each scenario, study the small focused diagram, and decide how to fix the issue. Correct answers visibly isolate the system, lower the organization's risk score, and block lateral movement.</p>
+      </div>
+
+      <!-- Live risk readout (kept visible while triaging) -->
+      <div class="risk-readout">
+        <div class="risk-stat" data-tone="risk">
+          <span class="stat-label">Organizational Risk</span>
+          <span class="stat-value" id="liveRisk2">90</span>
+          <div class="stat-bar"><div class="stat-fill" id="liveRiskBar2" style="width: 90%;"></div></div>
+        </div>
+        <div class="risk-stat" data-tone="seg">
+          <span class="stat-label">Segments Isolated</span>
+          <span class="stat-value" id="liveSeg2">0 / 5</span>
+          <div class="stat-bar"><div class="stat-fill" id="liveSegBar2" style="width: 0%;"></div></div>
+        </div>
+        <div class="risk-stat" data-tone="lateral">
+          <span class="stat-label">Lateral Movement</span>
+          <span class="lateral-pill" id="liveLateral2">Possible across 5 paths</span>
+        </div>
+      </div>
+
+      <div class="scenario-list" id="scenarioList"></div>
+
+      <div class="nx-actions">
+        <button class="nx-btn" id="toDashboardBtn" disabled>View security summary →</button>
+        <span class="label" id="scenarioProgress">0 of 5 scenarios resolved</span>
+      </div>
+    </div>
+
+    <!-- DETAIL VIEW -->
+    <div class="nx-card scenario-detail" id="scenarioDetail">
+      <!-- Mini map (rendered by JS) -->
+      <div class="scenario-mini-map" id="miniMapHost"></div>
+
+      <!-- Question card -->
+      <div class="scenario-question" id="questionHost">
+        <div class="q-meta" id="qMeta"></div>
+        <h3 class="q-title" id="qTitle"></h3>
+        <p class="q-desc" id="qDesc"></p>
+        <div class="q-prompt" id="qPrompt"></div>
+        <div class="options" id="qOptions"></div>
+        <div class="scenario-feedback" id="qFeedback"></div>
+        <div class="outcome-banner" id="qOutcome"></div>
+        <div class="nx-actions">
+          <button class="nx-btn ghost" id="backToListBtn">← Back to scenario list</button>
+          <button class="nx-btn secondary" id="nextScenarioBtn" style="display:none;">Next scenario →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PHASE 3 — DASHBOARD ============ -->
+  <section class="nx-phase" id="phase-3">
+    <div class="nx-card">
+      <div class="nx-section-head">
+        <span class="label">Phase 03 · Final Security Summary</span>
+        <h2>Hybrid architecture security posture</h2>
+        <p>Below is the executive view of the segmentation review you just completed.</p>
+      </div>
+
+      <div class="nx-dash-grid">
+        <div class="nx-metric-card accent">
+          <span class="label">Security Posture</span>
+          <div><span class="value" id="postureScore">0</span><span class="of"> / 100</span></div>
+          <div class="bar"><div class="bar-fill" id="postureBar"></div></div>
+          <div class="of" id="postureBand">—</div>
+        </div>
+        <div class="nx-metric-card">
+          <span class="label">Segmentation Effectiveness</span>
+          <div><span class="value" id="segScore">0</span><span class="of"> / 100</span></div>
+          <div class="bar"><div class="bar-fill" id="segBar"></div></div>
+          <div class="of" id="segBand">—</div>
+        </div>
+        <div class="nx-metric-card">
+          <span class="label">Access Control</span>
+          <div><span class="value" id="accessScore">0</span><span class="of"> / 100</span></div>
+          <div class="bar"><div class="bar-fill" id="accessBar"></div></div>
+          <div class="of" id="accessBand">—</div>
+        </div>
+        <div class="nx-metric-card">
+          <span class="label">Lateral Movement Risk</span>
+          <div><span class="value" id="lateralScore">0</span><span class="of"> / 100</span></div>
+          <div class="bar"><div class="bar-fill" id="lateralBar"></div></div>
+          <div class="of" id="lateralBand">—</div>
+        </div>
+      </div>
+
+      <div class="nx-improve-card">
+        <span class="label">Where to focus next</span>
+        <h3>Recommendations for the CISO briefing</h3>
+        <ul class="nx-improve-list" id="improveList"></ul>
+      </div>
+
+      <div class="nx-takeaway">
+        <span class="label">Segmentation takeaway</span>
+        <p>Segmentation is not a single product — it is a habit of asking, for every connection, "does this absolutely need to exist?" Physical and logical boundaries draw the wide lines, micro-segmentation tightens around the most sensitive systems, and Zero Trust replaces inherited trust with continuous verification. The combination is what stops a small compromise from becoming a large breach.</p>
+      </div>
+
+      <div class="nx-actions">
+        <button class="nx-btn" id="restartBtn">Restart simulation</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="nx-footer">
+  <p>© Nexford University · AIA3250 · Educational simulation only — no real systems are accessed.</p>
+</footer>
+
+<script>
+/* =========================================================
+   APP DATA
+   - Architecture node descriptions (Phase 1)
+   - 5 risk scenarios (Phase 2)
+========================================================= */
+
+const NODES = {
+  'cloud-apps': {
+    name: 'Cloud Applications',
+    role: 'Hosted SaaS apps used by clinicians, billing, and HR teams. Lives off-site at the cloud provider.',
+    concern: [
+      'Shares a flat connection into the on-prem internal database — anything compromised in cloud can reach data on-prem.',
+      'Visibility depends on cloud audit logs flowing into monitoring.',
+      'Logical segmentation between cloud and on-prem is the first fix.'
+    ]
+  },
+  'cloud-storage': {
+    name: 'Cloud Storage',
+    role: 'Object storage for backups, reports, and patient documents. Sensitive but separate from clinical apps.',
+    concern: [
+      'Often over-shared by default — needs least-privilege on who can read which buckets.',
+      'Should be reachable only by authorised cloud apps, not by every internal user.'
+    ]
+  },
+  'internal-db': {
+    name: 'Internal Database',
+    role: 'On-premises database holding regulated PHI and HR records.',
+    concern: [
+      'Currently reachable from cloud, employee laptops, and (over a wide tunnel) vendors and remote workers.',
+      'A single compromised endpoint can pivot here — that is the lateral-movement risk.',
+      'Micro-segmentation around this asset is the strongest control.'
+    ]
+  },
+  'payment': {
+    name: 'Payment Systems',
+    role: 'On-premises payment processing for clinic checkouts and vendor billing.',
+    concern: [
+      'In scope for PCI DSS — must be tightly isolated from general user traffic.',
+      'Today sits inside the same broad on-prem zone as the patient database.'
+    ]
+  },
+  'monitoring': {
+    name: 'Security Monitoring',
+    role: 'Aggregates logs from all systems above. Provides visibility across the hybrid environment.',
+    concern: [
+      'Visibility is the precondition for every other control — without it, segmentation cannot be verified.',
+      'Should see traffic crossing zone boundaries, not just within zones.'
+    ]
+  },
+  'laptops': {
+    name: 'Employee Laptops',
+    role: 'Day-to-day workstations for clinicians, finance, and admin staff.',
+    concern: [
+      'Currently have implicit access to most internal systems regardless of role.',
+      'Least-privilege based on role would massively reduce blast radius.'
+    ]
+  },
+  'remote': {
+    name: 'Remote Workers',
+    role: 'Off-site staff connecting via VPN — clinicians, billing, IT.',
+    concern: [
+      'Once connected, they are trusted as if inside the office — classic implicit trust.',
+      'Zero Trust replaces "trust the VPN" with "verify each request".'
+    ]
+  },
+  'vendor': {
+    name: 'Third-Party Vendor Access',
+    role: 'Outside contractors and integrators with accounts in the environment.',
+    concern: [
+      'Common over-permission risk — vendors often get broad access for one narrow task.',
+      'Apply least-privilege: scope vendor accounts to only the system they integrate with.'
+    ]
+  }
+};
+const TOTAL_NODES = Object.keys(NODES).length;
+
+/* ----- Five segmentation scenarios with mini-diagrams ----- */
+const SCENARIOS = [
+  {
+    id: 'S-01',
+    title: 'Vendor account with broad access',
+    desc: 'A medical-records integrator was given an account 18 months ago to push data into one cloud app. Today that account can also read the internal database, the payment system, and cloud storage.',
+    category: 'access',           // contributes to Access Control score
+    pillLabel: 'Access risk',
+    prompt: 'Which approach reduces this risk most directly?',
+    options: [
+      { text: 'Apply least-privilege — restrict the vendor account to only the cloud app it actually integrates with.', correct: true },
+      { text: 'Disable monitoring on vendor activity to reduce noise.', correct: false },
+      { text: 'Move the vendor account into the employee group so it inherits standard permissions.', correct: false },
+      { text: 'Block all vendor access permanently and handle integrations manually.', correct: false }
+    ],
+    why: 'Least-privilege is the principle: every account, including vendors, should have access only to the systems it absolutely needs. The vendor never required access to PHI or payments — that access exists by accident, and it is what an attacker would target if the vendor account were compromised.',
+    successText: 'Vendor scoped down. Lateral movement from the vendor account is blocked.',
+    failureText: 'Vendor account is still over-permissioned. A compromise of this account still reaches PHI.'
+  },
+  {
+    id: 'S-02',
+    title: 'Flat path between cloud and internal database',
+    desc: 'The cloud apps and the on-premises internal database share a wide-open connector. Anything running in cloud can reach the database directly with no boundary in between.',
+    category: 'segmentation',
+    pillLabel: 'Segmentation gap',
+    prompt: 'Which segmentation approach best fixes the connection between cloud and on-prem?',
+    options: [
+      { text: 'Logical segmentation — define and enforce which cloud services may reach which on-prem systems, and block everything else.', correct: true },
+      { text: 'Physical segmentation — physically unplug the cloud-to-on-prem connection.', correct: false },
+      { text: 'Move every internal database into the cloud so the link disappears.', correct: false },
+      { text: 'Remove all monitoring on the link to simplify operations.', correct: false }
+    ],
+    why: 'Logical segmentation creates rule-based boundaries between the cloud and on-prem tiers without ripping out the physical connection that the business needs. Physical segmentation is too blunt for a hybrid environment, and moving everything to the cloud does not remove the trust problem — it just relocates it.',
+    successText: 'Cloud-to-on-prem traffic is now mediated. Lateral movement across this link is blocked.',
+    failureText: 'The flat path between cloud and on-prem still exists. Lateral movement remains possible.'
+  },
+  {
+    id: 'S-03',
+    title: 'Employees have access to everything',
+    desc: 'Today every employee laptop can reach the internal database, the payment system, and cloud storage — regardless of whether the user is in clinical care, billing, or facilities.',
+    category: 'access',
+    pillLabel: 'Access risk',
+    prompt: 'What is the right principle to apply here?',
+    options: [
+      { text: 'Least-privilege with role-based access — staff only reach the systems their role requires.', correct: true },
+      { text: 'Block all employee access by default and require a ticket for each connection.', correct: false },
+      { text: 'Add a longer password policy and assume access is fine.', correct: false },
+      { text: 'Move all employees to remote work so the office network is empty.', correct: false }
+    ],
+    why: 'Least-privilege scoped by role is the realistic, sustainable answer. Blocking everyone and requiring tickets does not scale; password length does nothing about the access surface; remote-only does not change which systems each role can reach. The fix is to align access with role.',
+    successText: 'Role-based access in place. A compromised laptop now reaches far fewer systems.',
+    failureText: 'Employee access is still flat. A single compromised laptop can still reach PHI and payments.'
+  },
+  {
+    id: 'S-04',
+    title: 'Lateral movement to payment systems',
+    desc: 'Threat intelligence has shown that an attacker who lands on any internal endpoint today can pivot directly to the payment system — there is no inner boundary protecting it.',
+    category: 'segmentation',
+    pillLabel: 'Lateral-movement risk',
+    prompt: 'Which approach best protects the payment system specifically?',
+    options: [
+      { text: 'Micro-segmentation — wrap the payment system in its own zone with an explicit allow-list of who can reach it.', correct: true },
+      { text: 'Move payments into the same network as employee laptops so monitoring is simpler.', correct: false },
+      { text: 'Increase the password length on payment-system accounts.', correct: false },
+      { text: 'Remove the payment system from monitoring to avoid alert fatigue.', correct: false }
+    ],
+    why: 'Micro-segmentation is the right tool for sensitive assets that sit inside an already-segmented zone. The payment system needs its own boundary, with only specific identities and services allowed in. Broader logical segmentation alone leaves it exposed to anything else inside the same zone.',
+    successText: 'Payment system is now micro-segmented. An attacker on a laptop can no longer reach it.',
+    failureText: 'Payments remain inside the broader on-prem zone. Lateral movement to payments is still possible.'
+  },
+  {
+    id: 'S-05',
+    title: 'Remote workers trusted on the VPN',
+    desc: 'Remote staff connect through a VPN. Once on the VPN, they are treated as if they were physically in the office — full access, no per-request verification.',
+    category: 'zerotrust',
+    pillLabel: 'Implicit-trust risk',
+    prompt: 'Which Zero Trust principle most directly addresses this?',
+    options: [
+      { text: '"Never trust, always verify" — verify the user, device, and request every time, regardless of network location.', correct: true },
+      { text: 'Trust users automatically once they have completed the VPN handshake.', correct: false },
+      { text: 'Block all remote work and require every employee to be on-site.', correct: false },
+      { text: 'Issue longer VPN passwords to make the tunnel itself stronger.', correct: false }
+    ],
+    why: 'Zero Trust replaces network-location trust with identity, device, and request-level verification. Being on the VPN should not grant access to anything by itself; each request still needs to prove who is asking, on what device, for what resource. Blocking remote work entirely or strengthening the VPN does not address the underlying assumption.',
+    successText: 'Zero Trust applied to remote access. Each request is verified — VPN access alone no longer grants anything.',
+    failureText: 'Remote workers are still implicitly trusted on the VPN. The "trusted-once" assumption remains.'
+  }
+];
+
+/* =========================================================
+   APP STATE
+========================================================= */
+const state = {
+  phase: 0,
+  reviewedNodes: new Set(),
+  scenarioResults: {},  // id -> { answered: bool, correct: bool, picked: idx }
+  currentScenarioIdx: null
+};
+
+const PHASES = [
+  { id: 0, label: 'Brief' },
+  { id: 1, label: 'Architecture' },
+  { id: 2, label: 'Scenarios' },
+  { id: 3, label: 'Summary' }
+];
+
+/* Initial risk model:
+   - 5 risky paths in the architecture
+   - Each scenario, when correctly resolved, isolates one path
+   - Risk starts at 90, drops by ~16 per fix → ends near 10 if all correct */
+const INITIAL_RISK = 90;
+const RISK_PER_FIX = 16;
+
+/* Map scenario IDs → which animated link they cool down */
+const SCENARIO_LINK_MAP = {
+  'S-01': 'link-vendor-many',
+  'S-02': 'link-cloud-db',
+  'S-03': 'link-laptop-db',
+  'S-04': null,                  // payment isolation handled visually in mini map
+  'S-05': 'link-remote-internal'
+};
+
+/* =========================================================
+   STEPPER + NAVIGATION
+========================================================= */
+function renderStepper() {
+  const wrap = document.getElementById('stepper');
+  wrap.innerHTML = '';
+  PHASES.forEach((p, i) => {
+    if (i > 0) {
+      const div = document.createElement('span');
+      div.className = 'nx-step-divider';
+      wrap.appendChild(div);
+    }
+    const el = document.createElement('div');
+    el.className = 'nx-step';
+    if (state.phase === p.id) el.classList.add('is-active');
+    if (state.phase > p.id)   el.classList.add('is-done');
+    el.innerHTML = `
+      <span class="num">${state.phase > p.id ? '✓' : String(p.id).padStart(2,'0')}</span>
+      <span>${p.label}</span>
+    `;
+    wrap.appendChild(el);
+  });
+}
+function gotoPhase(n) {
+  document.querySelectorAll('.nx-phase').forEach(el => el.classList.remove('is-visible'));
+  document.getElementById(`phase-${n}`).classList.add('is-visible');
+  state.phase = n;
+  renderStepper();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* =========================================================
+   PHASE 1 — ARCHITECTURE MAP
+========================================================= */
+function wireArchMap() {
+  document.querySelectorAll('.arch-node').forEach(node => {
+    node.addEventListener('click', () => {
+      const id = node.dataset.id;
+      document.querySelectorAll('.arch-node').forEach(n => n.classList.remove('is-active'));
+      node.classList.add('is-active');
+      state.reviewedNodes.add(id);
+      const data = NODES[id];
+      const detail = document.getElementById('archDetail');
+      detail.innerHTML = `
+        <span class="label">${data.name}</span>
+        <h4>${data.name}</h4>
+        <p class="role">${data.role}</p>
+        <span class="label">Segmentation concern</span>
+        <ul>${data.concern.map(c => `<li>${c}</li>`).join('')}</ul>
+      `;
+      updateArchProgress();
+    });
+  });
+}
+function updateArchProgress() {
+  const n = state.reviewedNodes.size;
+  document.getElementById('archProgress').textContent = `${n} of ${TOTAL_NODES} systems reviewed`;
+  document.getElementById('toScenariosBtn').disabled = n < TOTAL_NODES;
+}
+
+/* =========================================================
+   LIVE RISK READOUT (Phase 1 + Phase 2)
+========================================================= */
+function updateLiveRisk() {
+  const fixedCount = Object.values(state.scenarioResults).filter(r => r && r.correct).length;
+  const risk = Math.max(10, INITIAL_RISK - fixedCount * RISK_PER_FIX);
+  const isolated = fixedCount;
+  const remainingPaths = SCENARIOS.length - fixedCount;
+
+  // Phase 1 readout
+  setRiskUI('liveRisk', 'liveRiskBar', risk, 100);
+  document.getElementById('liveSeg').textContent = `${isolated} / 5`;
+  document.getElementById('liveSegBar').style.width = `${(isolated / 5) * 100}%`;
+  setLateralPill('liveLateral', remainingPaths);
+
+  // Phase 2 readout (mirror)
+  setRiskUI('liveRisk2', 'liveRiskBar2', risk, 100);
+  document.getElementById('liveSeg2').textContent = `${isolated} / 5`;
+  document.getElementById('liveSegBar2').style.width = `${(isolated / 5) * 100}%`;
+  setLateralPill('liveLateral2', remainingPaths);
+
+  // Cool down the risky links on the architecture as scenarios get resolved
+  Object.entries(SCENARIO_LINK_MAP).forEach(([sid, linkId]) => {
+    if (!linkId) return;
+    const link = document.getElementById(linkId);
+    if (!link) return;
+    const ok = state.scenarioResults[sid] && state.scenarioResults[sid].correct;
+    if (ok) link.classList.remove('risky');
+  });
+}
+function setRiskUI(numId, barId, value, max) {
+  document.getElementById(numId).textContent = value;
+  document.getElementById(barId).style.width = `${(value / max) * 100}%`;
+}
+function setLateralPill(id, remaining) {
+  const el = document.getElementById(id);
+  if (remaining === 0) {
+    el.classList.add('blocked');
+    el.textContent = 'Blocked across all paths';
+  } else {
+    el.classList.remove('blocked');
+    el.textContent = `Possible across ${remaining} path${remaining === 1 ? '' : 's'}`;
+  }
+}
+
+/* =========================================================
+   PHASE 2 — SCENARIO LIST + DETAIL
+========================================================= */
+function renderScenarioList() {
+  const list = document.getElementById('scenarioList');
+  list.innerHTML = '';
+  SCENARIOS.forEach((s, idx) => {
+    const r = state.scenarioResults[s.id];
+    const done = r && r.answered;
+    const ok = done && r.correct;
+    const thumb = document.createElement('div');
+    thumb.className = 'scenario-thumb' + (done ? ' is-done' : '');
+    thumb.innerHTML = `
+      <div class="meta">
+        <span>${s.id}</span>
+        <span>${done ? (ok ? '✓ Resolved' : '✗ Open') : 'Open'}</span>
+      </div>
+      <div class="ttl">${s.title}</div>
+      <span class="pill">${done && ok ? 'Resolved' : s.pillLabel}</span>
+    `;
+    thumb.addEventListener('click', () => openScenario(idx));
+    list.appendChild(thumb);
+  });
+  // Progress + dashboard gate
+  const answered = SCENARIOS.filter(s => state.scenarioResults[s.id] && state.scenarioResults[s.id].answered).length;
+  document.getElementById('scenarioProgress').textContent = `${answered} of ${SCENARIOS.length} scenarios resolved`;
+  document.getElementById('toDashboardBtn').disabled = answered < SCENARIOS.length;
+}
+
+function openScenario(idx) {
+  state.currentScenarioIdx = idx;
+  const s = SCENARIOS[idx];
+  document.getElementById('scenarioListView').style.display = 'none';
+  document.getElementById('scenarioDetail').classList.add('is-open');
+
+  // Mini map per scenario
+  const r = state.scenarioResults[s.id];
+  const isFixed = r && r.correct;
+  document.getElementById('miniMapHost').innerHTML = renderMiniMap(s.id, isFixed);
+
+  // Question content
+  document.getElementById('qMeta').textContent = `${s.id} · Scenario ${idx + 1} of ${SCENARIOS.length}`;
+  document.getElementById('qTitle').textContent = s.title;
+  document.getElementById('qDesc').textContent = s.desc;
+  document.getElementById('qPrompt').textContent = s.prompt;
+
+  // Build options
+  const optsHost = document.getElementById('qOptions');
+  optsHost.innerHTML = '';
+  s.options.forEach((opt, oIdx) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.type = 'button';
+    btn.textContent = opt.text;
+    btn.addEventListener('click', () => answerScenario(idx, oIdx, btn));
+    optsHost.appendChild(btn);
+  });
+
+  // Reset feedback / outcome
+  document.getElementById('qFeedback').innerHTML = '';
+  document.getElementById('qOutcome').className = 'outcome-banner';
+  document.getElementById('qOutcome').textContent = '';
+  document.getElementById('qFeedback').parentElement.classList.remove('is-graded');
+  document.getElementById('nextScenarioBtn').style.display = 'none';
+
+  // If already answered, restore
+  if (r && r.answered) {
+    const optBtns = optsHost.querySelectorAll('.opt-btn');
+    optBtns.forEach((b, i) => {
+      b.disabled = true;
+      if (s.options[i].correct) b.classList.add('is-correct');
+      if (i === r.picked && !s.options[i].correct) b.classList.add('is-wrong');
+    });
+    showFeedback(s, r.correct);
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function answerScenario(idx, optIdx, btn) {
+  const s = SCENARIOS[idx];
+  if (state.scenarioResults[s.id] && state.scenarioResults[s.id].answered) return;
+  const correct = !!s.options[optIdx].correct;
+  state.scenarioResults[s.id] = { answered: true, correct, picked: optIdx };
+
+  // Mark options
+  document.querySelectorAll('#qOptions .opt-btn').forEach((b, i) => {
+    b.disabled = true;
+    if (s.options[i].correct) b.classList.add('is-correct');
+    if (i === optIdx && !s.options[i].correct) b.classList.add('is-wrong');
+  });
+  // Mark question as graded for feedback to render
+  document.getElementById('questionHost').classList.add('is-graded');
+
+  // Re-render mini map (so the visual updates)
+  document.getElementById('miniMapHost').innerHTML = renderMiniMap(s.id, correct);
+
+  // Update live risk (Phase 1 + 2 stats + cool down arch links)
+  updateLiveRisk();
+
+  // Render feedback + outcome
+  showFeedback(s, correct);
+
+  // Show next button
+  document.getElementById('nextScenarioBtn').style.display = 'inline-block';
+}
+
+function showFeedback(s, correct) {
+  const fb = document.getElementById('qFeedback');
+  fb.innerHTML = `<strong>${correct ? 'Correct.' : 'Not quite — review the explanation.'}</strong> ${s.why}`;
+  document.getElementById('questionHost').classList.add('is-graded');
+  const out = document.getElementById('qOutcome');
+  out.classList.remove('good', 'bad');
+  out.classList.add('show', correct ? 'good' : 'bad');
+  out.textContent = correct ? `✓ ${s.successText}` : `✗ ${s.failureText}`;
+}
+
+function backToScenarioList() {
+  document.getElementById('scenarioDetail').classList.remove('is-open');
+  document.getElementById('scenarioListView').style.display = 'block';
+  renderScenarioList();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function nextScenario() {
+  // Find next unanswered scenario after current; otherwise go back to list
+  const startIdx = state.currentScenarioIdx + 1;
+  let nextIdx = -1;
+  for (let i = 0; i < SCENARIOS.length; i++) {
+    const probe = (startIdx + i) % SCENARIOS.length;
+    const r = state.scenarioResults[SCENARIOS[probe].id];
+    if (!r || !r.answered) { nextIdx = probe; break; }
+  }
+  if (nextIdx === -1) backToScenarioList();
+  else openScenario(nextIdx);
+}
+
+/* =========================================================
+   MINI-MAP RENDERING — one focused diagram per scenario
+   The diagram changes when the scenario is resolved correctly.
+========================================================= */
+function renderMiniMap(scenarioId, isFixed) {
+  // viewBox 480x300 for all mini maps
+  const vb = 'viewBox="0 0 480 300" preserveAspectRatio="xMidYMid meet"';
+
+  if (scenarioId === 'S-01') {
+    // Vendor connecting to multiple systems
+    const linkRiskClass = isFixed ? 'mini-link blocked' : 'mini-link risky';
+    return `<svg ${vb}>
+      <text x="20" y="22" class="mini-label" text-anchor="start" style="font-size:11px;font-weight:500;fill:var(--soc-text-3);">Before / After: vendor scope</text>
+      <!-- Vendor -->
+      <g transform="translate(40,140)">
+        <rect class="mini-node-shape ${isFixed ? 'protected' : 'target'}" width="90" height="50" rx="8"/>
+        <text class="mini-label" x="45" y="30">Vendor</text>
+      </g>
+      <!-- Cloud App (the only legit one) -->
+      <g transform="translate(330,40)">
+        <rect class="mini-node-shape" width="110" height="48" rx="8"/>
+        <text class="mini-label" x="55" y="28">Cloud App</text>
+      </g>
+      <!-- Internal DB -->
+      <g transform="translate(330,120)">
+        <rect class="mini-node-shape" width="110" height="48" rx="8"/>
+        <text class="mini-label" x="55" y="28">Internal DB</text>
+      </g>
+      <!-- Payments -->
+      <g transform="translate(330,200)">
+        <rect class="mini-node-shape" width="110" height="48" rx="8"/>
+        <text class="mini-label" x="55" y="28">Payments</text>
+      </g>
+      <!-- Cloud Storage -->
+      <g transform="translate(330,260)">
+        <rect class="mini-node-shape" width="110" height="32" rx="8"/>
+        <text class="mini-label" x="55" y="20">Cloud Storage</text>
+      </g>
+      <!-- Allowed connection -->
+      <path class="mini-link allowed" d="M 130 165 C 220 160 240 80 330 64" />
+      <!-- Risky / now-blocked extras -->
+      <path class="${linkRiskClass}" d="M 130 165 C 220 165 240 145 330 144" />
+      <path class="${linkRiskClass}" d="M 130 175 C 220 200 240 220 330 224" />
+      <path class="${linkRiskClass}" d="M 130 180 C 220 240 240 270 330 276" />
+    </svg>`;
+  }
+
+  if (scenarioId === 'S-02') {
+    const linkRiskClass = isFixed ? 'mini-link allowed' : 'mini-link risky';
+    return `<svg ${vb}>
+      <text x="20" y="22" class="mini-label" text-anchor="start" style="font-size:11px;font-weight:500;fill:var(--soc-text-3);">Cloud ↔ on-prem boundary</text>
+      <!-- Zone outlines -->
+      <rect x="20" y="50" width="200" height="200" rx="10" class="mini-zone-stroke ${isFixed ? 'applied' : ''}" />
+      <text x="30" y="68" class="mini-label" text-anchor="start" style="font-size:10px;font-family:'DM Mono',monospace;fill:var(--soc-text-3);">CLOUD TIER</text>
+      <rect x="260" y="50" width="200" height="200" rx="10" class="mini-zone-stroke ${isFixed ? 'applied' : ''}" />
+      <text x="270" y="68" class="mini-label" text-anchor="start" style="font-size:10px;font-family:'DM Mono',monospace;fill:var(--soc-text-3);">ON-PREMISES TIER</text>
+      <!-- Cloud Apps -->
+      <g transform="translate(60,100)">
+        <rect class="mini-node-shape" width="120" height="50" rx="8"/>
+        <text class="mini-label" x="60" y="30">Cloud Apps</text>
+      </g>
+      <!-- Cloud Storage -->
+      <g transform="translate(60,180)">
+        <rect class="mini-node-shape" width="120" height="50" rx="8"/>
+        <text class="mini-label" x="60" y="30">Cloud Storage</text>
+      </g>
+      <!-- Internal DB -->
+      <g transform="translate(300,140)">
+        <rect class="mini-node-shape ${isFixed ? 'protected' : 'target'}" width="120" height="50" rx="8"/>
+        <text class="mini-label" x="60" y="30">Internal DB</text>
+      </g>
+      <!-- Connection -->
+      <path class="${linkRiskClass}" d="M 180 125 C 240 130 240 160 300 165" />
+      <path class="${linkRiskClass}" d="M 180 205 C 240 200 240 175 300 175" />
+      ${isFixed ? '<text x="240" y="270" class="mini-label" text-anchor="middle" style="font-size:10px;font-family:\'DM Mono\',monospace;fill:var(--soc-good);">▲ LOGICAL SEGMENTATION</text>' : '<text x="240" y="270" class="mini-label" text-anchor="middle" style="font-size:10px;font-family:\'DM Mono\',monospace;fill:var(--soc-bad);">▲ FLAT — NO BOUNDARY</text>'}
+    </svg>`;
+  }
+
+  if (scenarioId === 'S-03') {
+    // Employees → many systems, narrowed by role after fix
+    return `<svg ${vb}>
+      <text x="20" y="22" class="mini-label" text-anchor="start" style="font-size:11px;font-weight:500;fill:var(--soc-text-3);">Employee access surface</text>
+      <!-- Employees -->
+      <g transform="translate(40,130)">
+        <rect class="mini-node-shape ${isFixed ? 'protected' : 'target'}" width="100" height="50" rx="8"/>
+        <text class="mini-label" x="50" y="30">Employees</text>
+      </g>
+      <!-- Targets -->
+      <g transform="translate(320,50)">
+        <rect class="mini-node-shape" width="120" height="44" rx="8"/>
+        <text class="mini-label" x="60" y="27">Patient DB</text>
+      </g>
+      <g transform="translate(320,130)">
+        <rect class="mini-node-shape" width="120" height="44" rx="8"/>
+        <text class="mini-label" x="60" y="27">Payments</text>
+      </g>
+      <g transform="translate(320,210)">
+        <rect class="mini-node-shape" width="120" height="44" rx="8"/>
+        <text class="mini-label" x="60" y="27">Cloud Storage</text>
+      </g>
+      <!-- Connections -->
+      <path class="${isFixed ? 'mini-link allowed' : 'mini-link risky'}" d="M 140 150 C 230 100 260 80 320 72" />
+      <path class="${isFixed ? 'mini-link blocked' : 'mini-link risky'}" d="M 140 155 C 230 152 260 152 320 152" />
+      <path class="${isFixed ? 'mini-link blocked' : 'mini-link risky'}" d="M 140 160 C 230 200 260 220 320 232" />
+      ${isFixed ? '<text x="230" y="280" class="mini-label" text-anchor="middle" style="font-size:10px;font-family:\'DM Mono\',monospace;fill:var(--soc-good);">▲ ROLE-BASED LEAST PRIVILEGE</text>' : '<text x="230" y="280" class="mini-label" text-anchor="middle" style="font-size:10px;font-family:\'DM Mono\',monospace;fill:var(--soc-bad);">▲ FLAT EMPLOYEE ACCESS</text>'}
+    </svg>`;
+  }
+
+  if (scenarioId === 'S-04') {
+    // Lateral movement to payments, micro-segmentation around payments
+    return `<svg ${vb}>
+      <text x="20" y="22" class="mini-label" text-anchor="start" style="font-size:11px;font-weight:500;fill:var(--soc-text-3);">Micro-segmentation around payments</text>
+      <!-- Outer on-prem zone -->
+      <rect x="20" y="50" width="440" height="220" rx="10" class="mini-zone-stroke applied" stroke="var(--soc-text-3)" />
+      <text x="30" y="68" class="mini-label" text-anchor="start" style="font-size:10px;font-family:'DM Mono',monospace;fill:var(--soc-text-3);">ON-PREMISES TIER</text>
+      <!-- Inner micro zone (only when fixed) -->
+      ${isFixed ? '<rect x="280" y="100" width="160" height="100" rx="8" class="mini-zone-stroke applied" />' : ''}
+      ${isFixed ? '<text x="288" y="118" class="mini-label" text-anchor="start" style="font-size:9px;font-family:\'DM Mono\',monospace;fill:var(--soc-good);">MICRO-SEGMENT</text>' : ''}
+      <!-- Compromised Laptop -->
+      <g transform="translate(60,150)">
+        <rect class="mini-node-shape target" width="120" height="50" rx="8"/>
+        <text class="mini-label" x="60" y="22">Compromised</text>
+        <text class="mini-label" x="60" y="38">Laptop</text>
+      </g>
+      <!-- Payments -->
+      <g transform="translate(310,135)">
+        <rect class="mini-node-shape ${isFixed ? 'protected' : 'target'}" width="100" height="44" rx="8"/>
+        <text class="mini-label" x="50" y="27">Payments</text>
+      </g>
+      <!-- Connection -->
+      <path class="${isFixed ? 'mini-link blocked' : 'mini-link risky'}" d="M 180 175 C 240 170 270 160 310 158" />
+      ${isFixed ? '<text x="240" y="240" class="mini-label" text-anchor="middle" style="font-size:10px;font-family:\'DM Mono\',monospace;fill:var(--soc-good);">▲ LATERAL MOVEMENT BLOCKED</text>' : '<text x="240" y="240" class="mini-label" text-anchor="middle" style="font-size:10px;font-family:\'DM Mono\',monospace;fill:var(--soc-bad);">▲ LATERAL MOVEMENT POSSIBLE</text>'}
+    </svg>`;
+  }
+
+  if (scenarioId === 'S-05') {
+    // Remote workers + Zero Trust verification
+    return `<svg ${vb}>
+      <text x="20" y="22" class="mini-label" text-anchor="start" style="font-size:11px;font-weight:500;fill:var(--soc-text-3);">Trust model for remote access</text>
+      <!-- Remote -->
+      <g transform="translate(40,130)">
+        <rect class="mini-node-shape" width="100" height="50" rx="8"/>
+        <text class="mini-label" x="50" y="30">Remote</text>
+      </g>
+      <!-- Verifier (only shown when fixed) -->
+      ${isFixed ? `
+        <g transform="translate(190,130)">
+          <rect class="mini-node-shape protected" width="110" height="50" rx="8"/>
+          <text class="mini-label" x="55" y="22">Verify</text>
+          <text class="mini-label" x="55" y="38" style="font-size:9px;font-family:'DM Mono',monospace;fill:var(--soc-good);">USER · DEVICE · REQUEST</text>
+        </g>
+      ` : `
+        <g transform="translate(190,130)">
+          <rect class="mini-node-shape target" width="110" height="50" rx="8"/>
+          <text class="mini-label" x="55" y="30">VPN (trusted)</text>
+        </g>
+      `}
+      <!-- Internal -->
+      <g transform="translate(350,80)">
+        <rect class="mini-node-shape" width="100" height="44" rx="8"/>
+        <text class="mini-label" x="50" y="27">Internal DB</text>
+      </g>
+      <g transform="translate(350,170)">
+        <rect class="mini-node-shape" width="100" height="44" rx="8"/>
+        <text class="mini-label" x="50" y="27">Payments</text>
+      </g>
+      <!-- Links -->
+      <path class="${isFixed ? 'mini-link allowed' : 'mini-link risky'}" d="M 140 155 L 190 155" />
+      <path class="${isFixed ? 'mini-link allowed' : 'mini-link risky'}" d="M 300 150 C 320 130 330 110 350 102" />
+      <path class="${isFixed ? 'mini-link blocked' : 'mini-link risky'}" d="M 300 160 C 320 175 330 185 350 192" />
+      ${isFixed ? '<text x="240" y="260" class="mini-label" text-anchor="middle" style="font-size:10px;font-family:\'DM Mono\',monospace;fill:var(--soc-good);">▲ ZERO TRUST: VERIFY EACH REQUEST</text>' : '<text x="240" y="260" class="mini-label" text-anchor="middle" style="font-size:10px;font-family:\'DM Mono\',monospace;fill:var(--soc-bad);">▲ TRUSTED-ONCE ON VPN</text>'}
+    </svg>`;
+  }
+
+  return '';
+}
+
+/* =========================================================
+   PHASE 3 — DASHBOARD
+========================================================= */
+function renderDashboard() {
+  const segScenarios   = SCENARIOS.filter(s => s.category === 'segmentation');
+  const accessScenarios= SCENARIOS.filter(s => s.category === 'access');
+  const ztScenarios    = SCENARIOS.filter(s => s.category === 'zerotrust');
+
+  const segCorrect    = segScenarios.filter(s    => state.scenarioResults[s.id] && state.scenarioResults[s.id].correct).length;
+  const accessCorrect = accessScenarios.filter(s => state.scenarioResults[s.id] && state.scenarioResults[s.id].correct).length;
+  const ztCorrect     = ztScenarios.filter(s     => state.scenarioResults[s.id] && state.scenarioResults[s.id].correct).length;
+
+  const segScore    = segScenarios.length    ? Math.round((segCorrect    / segScenarios.length)    * 100) : 0;
+  const accessScore = accessScenarios.length ? Math.round((accessCorrect / accessScenarios.length) * 100) : 0;
+  const ztScore     = ztScenarios.length     ? Math.round((ztCorrect     / ztScenarios.length)     * 100) : 0;
+
+  // Lateral movement score (0 = no risk, 100 = full risk). Lower is better.
+  const allCorrect = SCENARIOS.filter(s => state.scenarioResults[s.id] && state.scenarioResults[s.id].correct).length;
+  const lateralRisk = Math.round(100 - (allCorrect / SCENARIOS.length) * 100);
+
+  // Posture: blended (segmentation + access + zerotrust + arch review bonus)
+  const reviewBonus = Math.round((state.reviewedNodes.size / TOTAL_NODES) * 100);
+  const posture = Math.round(
+    segScore    * 0.35 +
+    accessScore * 0.30 +
+    ztScore     * 0.25 +
+    reviewBonus * 0.10
+  );
+
+  setMetric('posture',  posture);
+  setMetric('seg',      segScore);
+  setMetric('access',   accessScore);
+
+  // Lateral movement metric — lower bar is better, label flipped
+  document.getElementById('lateralScore').textContent = lateralRisk;
+  setTimeout(() => { document.getElementById('lateralBar').style.width = lateralRisk + '%'; }, 60);
+  document.getElementById('lateralBand').textContent = lateralBand(lateralRisk);
+
+  // Recommendations
+  const list = document.getElementById('improveList');
+  list.innerHTML = '';
+  const items = [];
+  if (segScore < 100) items.push({ ok:false, text:'<strong>Segmentation:</strong> review the difference between physical, logical, and micro-segmentation. Match the scope to the asset — broad zones for tiers, micro-segments around the most sensitive systems.' });
+  if (accessScore < 100) items.push({ ok:false, text:'<strong>Access control:</strong> reinforce least-privilege thinking — every account, including vendors, should reach only what its role requires.' });
+  if (ztScore < 100) items.push({ ok:false, text:'<strong>Zero Trust:</strong> remember "never trust, always verify" — VPN connection is not authorization, and network location is not identity.' });
+  if (state.reviewedNodes.size < TOTAL_NODES) items.push({ ok:false, text:'<strong>Architecture awareness:</strong> open every system in the architecture map before your next review — including monitoring and the vendor and remote tiers.' });
+  if (items.length === 0) items.push({ ok:true, text:'No major gaps — this assessment is ready for the CISO briefing.' });
+  items.forEach(it => {
+    const li = document.createElement('li');
+    if (it.ok) li.classList.add('ok');
+    li.innerHTML = it.text;
+    list.appendChild(li);
+  });
+}
+function setMetric(prefix, score) {
+  document.getElementById(`${prefix}Score`).textContent = score;
+  setTimeout(() => { document.getElementById(`${prefix}Bar`).style.width = score + '%'; }, 60);
+  document.getElementById(`${prefix}Band`).textContent = scoreBand(score);
+}
+function scoreBand(s) {
+  if (s >= 90) return 'Excellent';
+  if (s >= 75) return 'Strong';
+  if (s >= 60) return 'Adequate';
+  if (s >= 40) return 'Needs improvement';
+  return 'Major gaps';
+}
+function lateralBand(s) {
+  if (s <= 10) return 'Lateral movement effectively blocked';
+  if (s <= 25) return 'Manageable lateral risk';
+  if (s <= 40) return 'Elevated lateral risk';
+  if (s <= 60) return 'High lateral risk';
+  return 'Critical lateral risk';
+}
+
+/* =========================================================
+   RESET
+========================================================= */
+function restart() {
+  state.phase = 0;
+  state.reviewedNodes = new Set();
+  state.scenarioResults = {};
+  state.currentScenarioIdx = null;
+  document.querySelectorAll('.arch-node').forEach(n => n.classList.remove('is-active'));
+  // Re-add risky classes that get removed during play
+  Object.values(SCENARIO_LINK_MAP).forEach(linkId => {
+    if (!linkId) return;
+    const link = document.getElementById(linkId);
+    if (link) link.classList.add('risky');
+  });
+  document.getElementById('archDetail').innerHTML = `
+    <span class="label">Click a system</span>
+    <p class="placeholder">Select any node on the architecture to see its role, what data it holds, and the current segmentation concern.</p>
+  `;
+  document.getElementById('archProgress').textContent = `0 of ${TOTAL_NODES} systems reviewed`;
+  document.getElementById('toScenariosBtn').disabled = true;
+  document.getElementById('scenarioDetail').classList.remove('is-open');
+  document.getElementById('scenarioListView').style.display = 'block';
+  renderScenarioList();
+  updateLiveRisk();
+  ['posture','seg','access','lateral'].forEach(p => {
+    document.getElementById(`${p}Score`).textContent = '0';
+    document.getElementById(`${p}Bar`).style.width = '0%';
+    document.getElementById(`${p}Band`).textContent = '—';
+  });
+  gotoPhase(0);
+}
+
+/* =========================================================
+   EVENT WIRING
+========================================================= */
+document.getElementById('startBtn').addEventListener('click', () => gotoPhase(1));
+document.getElementById('toScenariosBtn').addEventListener('click', () => gotoPhase(2));
+document.getElementById('toDashboardBtn').addEventListener('click', () => {
+  gotoPhase(3);
+  renderDashboard();
+});
+document.getElementById('backToListBtn').addEventListener('click', backToScenarioList);
+document.getElementById('nextScenarioBtn').addEventListener('click', nextScenario);
+document.getElementById('restartBtn').addEventListener('click', restart);
+
+/* =========================================================
+   BOOT
+========================================================= */
+renderStepper();
+wireArchMap();
+renderScenarioList();
+updateLiveRisk();
+</script>
+</body>
+</html>
